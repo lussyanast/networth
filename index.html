@@ -43,7 +43,6 @@
       <li><a href="#debt-priority" class="mobile-nav-link" data-section="debt-priority">⚠️ Prioritas Utang</a></li>
       <li><a href="#goal-net-worth" class="mobile-nav-link" data-section="goal-net-worth">🎯 Target & Proyeksi</a></li>
       <li><a href="#history-section" class="mobile-nav-link" data-section="history-section">📅 Riwayat</a></li>
-      <li><a href="#data-tools" class="mobile-nav-link" data-section="data-tools">⚙️ Tools & Data</a></li>
     </ul>
   </nav>
 
@@ -54,21 +53,16 @@
     <header class="hero" id="hero">
       <div class="hero-copy">
         <p class="eyebrow">Net Worth Tracker</p>
-        <h1>Catat aset, hitung utang, lalu lihat posisi keuanganmu dalam satu layar.</h1>
+        <h1>Mulai dari aset yang kamu punya. Posisi keuanganmu dihitung otomatis.</h1>
         <p class="hero-text">
-          Semua total dihitung otomatis dan data tersimpan di browser kamu.
+          Catat aset dan utang secara bertahap. Totalnya langsung diperbarui.
         </p>
 
         <div class="hero-actions">
-          <button class="button button-primary" id="fill-demo" type="button">Isi contoh</button>
-          <button class="button button-secondary" id="reset-all" type="button">Reset data</button>
-        </div>
-
-        <div class="hero-notes">
-          <span>Realtime total per kategori</span>
-          <span>Auto-save di browser</span>
-          <span>Data tetap di perangkat user</span>
-          <span>Responsif untuk HP & desktop</span>
+          <a class="button button-primary" href="#workspace">Mulai hitung <span aria-hidden="true">↓</span></a>
+          <button class="button button-secondary" id="import-data" type="button">Import data</button>
+          <button class="button button-secondary" id="fill-demo" type="button">Muat data contoh</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
 
@@ -101,19 +95,15 @@
     <main class="workspace" id="workspace" data-active-section="input">
       <section class="workspace-section-bar" aria-labelledby="workspace-section-title">
         <div class="workspace-section-copy">
-          <p class="section-kicker">Section Halaman</p>
-          <h2 id="workspace-section-title">Buka bagian yang kamu butuhkan saja</h2>
-          <p class="workspace-section-note">
-            Input, ringkasan, target, riwayat, dan tools dipisah supaya tampilan lebih ringan dan tidak numpuk.
-          </p>
+          <p class="section-kicker">Net Worth Tracker</p>
+          <h2 id="workspace-section-title">Kelola keuanganmu</h2>
         </div>
 
         <div class="workspace-section-pills" aria-label="Pilih section halaman">
-          <button class="workspace-section-pill is-active" type="button" data-workspace-section="input" aria-pressed="true">Input</button>
+          <button class="workspace-section-pill is-active" type="button" data-workspace-section="input" aria-pressed="true">Isi data</button>
           <button class="workspace-section-pill" type="button" data-workspace-section="overview" aria-pressed="false">Ringkasan</button>
           <button class="workspace-section-pill" type="button" data-workspace-section="planning" aria-pressed="false">Target</button>
           <button class="workspace-section-pill" type="button" data-workspace-section="history" aria-pressed="false">Riwayat</button>
-          <button class="workspace-section-pill" type="button" data-workspace-section="tools" aria-pressed="false">Tools</button>
         </div>
       </section>
 
@@ -121,35 +111,26 @@
         <div class="section-intro" data-workspace-group="input">
           <div>
             <p class="section-kicker">Input Keuangan</p>
-            <h2>Masukkan nilai yang kamu punya hari ini</h2>
+            <h2 id="input-step-title">Langkah 1 · Isi aset</h2>
           </div>
           <p class="section-copy">
-            Setiap kategori punya total otomatis. Kamu juga bisa tambah baris custom kalau ada aset atau utang yang tidak ada di daftar.
+            Masukkan angka yang kamu tahu. Bagian yang tidak relevan boleh dilewati.
           </p>
         </div>
 
-        <div class="flow-guide" data-workspace-group="input">
-          <article class="flow-step">
-            <span class="flow-number">01</span>
-            <div>
-              <strong>Isi nilai aset</strong>
-              <p>Masukkan saldo, harga pasar, atau estimasi nilai jual asetmu saat ini.</p>
-            </div>
-          </article>
-          <article class="flow-step">
-            <span class="flow-number">02</span>
-            <div>
-              <strong>Catat semua utang</strong>
-              <p>Masukkan sisa kewajiban aktif supaya hasil net worth-nya lebih realistis.</p>
-            </div>
-          </article>
-          <article class="flow-step">
-            <span class="flow-number">03</span>
-            <div>
-              <strong>Lihat ringkasan</strong>
-              <p>Panel kanan langsung memperlihatkan total aset, utang, dan posisi bersihmu.</p>
-            </div>
-          </article>
+        <div class="flow-guide" data-workspace-group="input" aria-label="Langkah pengisian">
+          <button class="flow-step" type="button" data-filter="asset" aria-pressed="true">
+            <span class="flow-number">1</span>
+            <span><strong>Isi aset</strong><small>Saldo, investasi, dan lainnya</small></span>
+          </button>
+          <button class="flow-step" id="flow-step-debt" type="button" data-filter="liability" aria-pressed="false" disabled>
+            <span class="flow-number">2</span>
+            <span><strong>Catat utang</strong><small>Sisa cicilan dan kewajiban</small></span>
+          </button>
+          <button class="flow-step" id="flow-step-results" type="button" data-workspace-section="overview" aria-pressed="false" disabled>
+            <span class="flow-number">3</span>
+            <span><strong>Lihat hasil</strong><small>Net worth dihitung otomatis</small></span>
+          </button>
         </div>
 
         <section class="profile-panel" id="profile-panel" aria-labelledby="profile-panel-title" data-workspace-group="input">
@@ -201,7 +182,7 @@
                 <span class="profile-focus-label" id="profile-focus-label">Profil aktif: Umum</span>
                 <strong id="profile-focus-title">Cek semua area utama dulu</strong>
               </div>
-              <span class="profile-focus-pill" id="profile-focus-preset">Mode Semua</span>
+              <span class="profile-focus-pill" id="profile-focus-preset">Fokus semua kategori</span>
             </div>
             <p class="profile-focus-copy" id="profile-focus-copy">
               Mulai dari cash, investasi, utang, lalu lengkapi aset besar seperti properti atau kendaraan bila memang ada.
@@ -210,7 +191,12 @@
           </div>
         </section>
 
-        <section class="planning-panel" id="planning-panel" aria-labelledby="planning-panel-title" data-workspace-group="input">
+        <details class="progressive-disclosure" data-workspace-group="planning" open>
+          <summary>
+            <span>Atur target dan proyeksi</span>
+            <small>Opsional</small>
+          </summary>
+        <section class="planning-panel" id="planning-panel" aria-labelledby="planning-panel-title">
           <div class="planning-panel-head">
             <div>
               <p class="section-kicker">Perencanaan</p>
@@ -295,137 +281,77 @@
             <span>Proyeksi target memakai net worth saat ini, tambahan bersih bulanan, dan growth tahunan.</span>
           </div>
         </section>
+        </details>
 
         <div class="categories-toolbar" data-workspace-group="input">
-          <label class="search-field" for="category-search">
-            <span>Cari kategori atau instrumen</span>
-            <input
-              id="category-search"
-              type="search"
-              placeholder="Contoh: pensiun, saham, vendor, giro"
-            >
-          </label>
+          <div class="toolbar-search">
+            <label class="search-field" for="category-search">
+              <span>Cari kategori atau instrumen</span>
+              <input
+                id="category-search"
+                type="search"
+                placeholder="Contoh: pensiun, saham, vendor, giro"
+              >
+            </label>
+            <p class="toolbar-caption" id="results-caption">Menampilkan semua kategori.</p>
+          </div>
 
           <div class="toolbar-side">
-            <div class="preset-group">
-              <span class="preset-label">Mode tampilan</span>
-              <div class="preset-pills" aria-label="Mode tampilan input">
-                <button class="preset-pill is-active" type="button" data-preset="all">Semua</button>
-                <button class="preset-pill" type="button" data-preset="personal">Pribadi</button>
-                <button class="preset-pill" type="button" data-preset="investment">Investasi</button>
-                <button class="preset-pill" type="button" data-preset="business">Bisnis</button>
-                <button class="preset-pill" type="button" data-preset="retirement">Pensiun</button>
+            <div class="toolbar-options">
+              <strong class="toolbar-options-title">Pengaturan lain</strong>
+              <div class="toolbar-options-content">
+                <div class="privacy-status" aria-live="polite">
+                  <span>Status penyimpanan</span>
+                  <strong id="storage-mode-status">Tersimpan di browser ini</strong>
+                  <small id="storage-mode-copy">Data akan tetap ada saat halaman dibuka lagi di perangkat yang sama.</small>
+                </div>
+
+                <div class="privacy-tools">
+                  <button class="privacy-toggle" id="toggle-sensitive" type="button" aria-pressed="false">
+                    Sembunyikan angka
+                  </button>
+                  <button class="privacy-toggle" id="private-session" type="button" aria-pressed="false">Mode privat</button>
+                </div>
+
+                <p class="privacy-caption">
+                  Data diproses lokal di browser. Backup file hanya dibuat saat diekspor dan tidak dikirim ke server.
+                </p>
               </div>
-              <p class="preset-caption" id="preset-caption">Semua kategori input sedang ditampilkan.</p>
-            </div>
-
-            <div class="filter-pills" aria-label="Filter kategori">
-              <button class="filter-pill is-active" type="button" data-filter="all">Semua</button>
-              <button class="filter-pill" type="button" data-filter="asset">Aset</button>
-              <button class="filter-pill" type="button" data-filter="liability">Utang</button>
-            </div>
-
-            <div class="privacy-tools">
-              <button class="privacy-toggle" id="toggle-sensitive" type="button" aria-pressed="false">
-                Sembunyikan angka
-              </button>
-              <label class="private-session" for="private-session">
-                <input id="private-session" type="checkbox">
-                <span>Mode privat</span>
-              </label>
             </div>
           </div>
 
-          <p class="toolbar-caption" id="results-caption">Menampilkan semua kategori.</p>
-          <p class="privacy-caption">
-            Semua hitungan berjalan lokal di browser. Mode tampilan hanya mengatur panel input, sedangkan ringkasan kanan tetap menghitung seluruh data. Mode privat menyimpan data hanya sampai tab ini ditutup.
-          </p>
         </div>
 
-        <section class="category-nav" aria-labelledby="category-nav-title" data-workspace-group="input">
-          <div class="category-nav-head">
-            <div>
-              <p class="section-kicker">Navigasi Cepat</p>
-              <h3 id="category-nav-title">Fokus ke bagian yang ingin kamu isi</h3>
-            </div>
-
-            <div class="category-nav-actions">
-              <button class="mini-button mini-button-secondary" id="expand-visible" type="button">Buka semua</button>
-              <button class="mini-button mini-button-secondary" id="collapse-visible" type="button">Rapikan tampilan</button>
-            </div>
-          </div>
-
-          <div class="category-jump-list" id="category-jump-list" aria-live="polite"></div>
-        </section>
-
-        <section class="privacy-panel" id="data-tools" aria-labelledby="privacy-panel-title" data-workspace-group="tools" hidden>
-          <div class="privacy-panel-copy">
-            <p class="section-kicker">Privasi Lokal</p>
-            <h3 id="privacy-panel-title">Data keuangan tetap di browser user</h3>
-            <p class="privacy-panel-text">
-              Aplikasi ini tidak mengirim nominal aset, utang, atau catatan ke server. Kalau dipakai di perangkat bersama,
-              aktifkan mode privat, backup ke file JSON lokal, lalu hapus data saat selesai.
-            </p>
-
-            <ul class="privacy-points">
-              <li>Tidak ada akun, login, atau sinkronisasi cloud.</li>
-              <li>Backup dan restore berjalan lewat file JSON lokal yang user pilih sendiri.</li>
-              <li>Tombol hapus data bisa dipakai untuk membersihkan browser setelah dipakai.</li>
-            </ul>
-          </div>
-
-          <div class="privacy-panel-actions">
-            <div class="privacy-status" aria-live="polite">
-              <span>Status penyimpanan</span>
-              <strong id="storage-mode-status">Tersimpan di browser ini</strong>
-              <small id="storage-mode-copy">
-                Data akan tetap ada saat halaman dibuka lagi di perangkat yang sama.
-              </small>
-            </div>
-
-            <div class="data-tool-grid">
-              <article class="data-tool-card">
-                <span class="data-tool-kicker">Backup Lokal</span>
-                <strong>Pilih format export</strong>
-                <p>Simpan backup sebagai JSON atau workbook Excel yang berisi ringkasan, detail terisi, aset, dan utang.</p>
-                <div class="data-tool-actions">
-                  <button class="button button-secondary" id="export-json" type="button">Export JSON</button>
-                  <button class="button button-secondary" id="export-excel" type="button">Export Excel</button>
-                </div>
-              </article>
-
-              <article class="data-tool-card">
-                <span class="data-tool-kicker">Restore</span>
-                <strong>Import dari file JSON</strong>
-                <p>Import hanya menerima backup JSON dan akan menampilkan preview sebelum data diganti.</p>
-                <div class="data-tool-actions">
-                  <button class="button button-secondary" id="import-data" type="button">Import JSON</button>
-                </div>
-              </article>
-
-              <article class="data-tool-card data-tool-card-danger">
-                <span class="data-tool-kicker">Privasi</span>
-                <strong>Bersihkan data perangkat</strong>
-                <p>Hapus semua data yang saat ini tersimpan di browser setelah selesai dipakai.</p>
-                <div class="data-tool-actions">
-                  <button class="button button-danger" id="wipe-data" type="button">Hapus semua data sekarang</button>
-                </div>
-              </article>
-            </div>
-
-            <input id="import-file" type="file" accept=".json,application/json" hidden>
-
-            <p class="privacy-disclaimer">
-              Backup hanya tersimpan jika user memilih menyimpan file hasil export. File itu tidak dikirim ke server dan import hanya membaca file JSON yang dipilih user.
-            </p>
-          </div>
-        </section>
-
         <div class="categories-grid" id="categories-grid" data-workspace-group="input"></div>
+
+        <section class="stage-footer asset-stage-footer" id="asset-stage-footer" data-workspace-group="input" aria-labelledby="asset-stage-title">
+          <div>
+            <p class="section-kicker">Aset selesai?</p>
+            <h3 id="asset-stage-title">Lanjutkan setelah semua aset dicatat</h3>
+            <p>Lewati kategori yang tidak kamu miliki. Kamu bisa kembali mengubah nilainya nanti.</p>
+          </div>
+          <button class="button button-primary" type="button" data-filter="liability">Lanjut: catat utang <span aria-hidden="true">→</span></button>
+        </section>
+
+        <section class="stage-footer debt-stage-footer" id="debt-stage-footer" data-workspace-group="input" aria-labelledby="debt-stage-title" hidden>
+          <div>
+            <p class="section-kicker">Langkah terakhir</p>
+            <h3 id="debt-stage-title">Utang selesai dicatat</h3>
+            <p>Ekspor atau lihat ringkasan, lalu hapus data perangkat jika sudah selesai.</p>
+          </div>
+          <div class="stage-footer-actions">
+            <button class="button button-secondary" type="button" data-filter="asset">Kembali ke aset</button>
+            <button class="button button-secondary" id="export-json" type="button">Export JSON</button>
+            <button class="button button-secondary" id="export-excel" type="button">Export Excel</button>
+            <button class="button button-danger" id="wipe-data" type="button">Hapus semua data</button>
+            <button class="button button-primary" type="button" data-workspace-section="overview">Lihat ringkasan <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
       </section>
 
       <aside class="workspace-side">
-        <section class="summary-card" data-workspace-group="input overview">
+        <section class="summary-card overview-snapshot" data-workspace-group="overview">
           <div class="summary-header">
             <p class="section-kicker">Ringkasan</p>
             <h2>Snapshot kekayaan bersih</h2>
@@ -618,7 +544,7 @@
           </p>
         </section>
 
-        <section class="summary-card" data-workspace-group="overview" hidden>
+        <section class="summary-card breakdown-card" data-workspace-group="overview" hidden>
           <div class="summary-header">
             <p class="section-kicker">Breakdown</p>
             <h2>Total per kategori</h2>

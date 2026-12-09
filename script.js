@@ -243,7 +243,7 @@ const profileTemplates = [
 const storageKey = "networth-tracker-v1";
 const storageModeKey = "networth-tracker-storage-mode";
 const maskModeKey = "networth-tracker-mask-mode";
-const defaultOpenCategoryIds = [];
+const defaultOpenCategoryIds = ["cash"];
 const debtPriorityRules = {
   online_loan: { score: 100, badge: "Segera", tone: "critical", reason: "Biaya dan tekanannya biasanya paling agresif." },
   credit_card: { score: 98, badge: "Segera", tone: "critical", reason: "Bunga revolving umumnya tinggi dan cepat menumpuk." },
@@ -271,14 +271,15 @@ const compositionNote = document.getElementById("balance-composition-note");
 const debtPriorityList = document.getElementById("debt-priority-list");
 const debtPriorityNote = document.getElementById("debt-priority-note");
 const fillDemoButton = document.getElementById("fill-demo");
-const resetButton = document.getElementById("reset-all");
 const searchInput = document.getElementById("category-search");
 const resultsCaption = document.getElementById("results-caption");
-const categoryJumpList = document.getElementById("category-jump-list");
-const expandVisibleButton = document.getElementById("expand-visible");
-const collapseVisibleButton = document.getElementById("collapse-visible");
+const inputStepTitle = document.getElementById("input-step-title");
+const assetStageFooter = document.getElementById("asset-stage-footer");
+const debtStageFooter = document.getElementById("debt-stage-footer");
+const debtStepButton = document.getElementById("flow-step-debt");
+const resultsStepButton = document.getElementById("flow-step-results");
 const toggleSensitiveButton = document.getElementById("toggle-sensitive");
-const privateSessionInput = document.getElementById("private-session");
+const privateSessionButton = document.getElementById("private-session");
 const snapshotDateInput = document.getElementById("snapshot-date");
 const monthlyExpenseInput = document.getElementById("monthly-expense");
 const emergencyMonthsInput = document.getElementById("emergency-months");
@@ -310,8 +311,6 @@ const importCompareList = document.getElementById("import-compare-list");
 const storageModeStatus = document.getElementById("storage-mode-status");
 const storageModeCopy = document.getElementById("storage-mode-copy");
 const filterButtons = Array.from(document.querySelectorAll("[data-filter]"));
-const presetButtons = Array.from(document.querySelectorAll("[data-preset]"));
-const presetCaption = document.getElementById("preset-caption");
 const profileTemplateButtons = Array.from(document.querySelectorAll("[data-profile-template]"));
 const profileFocusLabel = document.getElementById("profile-focus-label");
 const profileFocusTitle = document.getElementById("profile-focus-title");
@@ -345,7 +344,7 @@ const workspace = document.getElementById("workspace");
 const workspaceSectionButtons = Array.from(document.querySelectorAll("[data-workspace-section]"));
 const workspaceGroups = Array.from(document.querySelectorAll("[data-workspace-group]"));
 const uiState = {
-  filter: "all",
+  filter: "asset",
   preset: "all",
   search: "",
   activeSection: "input"
@@ -356,7 +355,6 @@ let pendingImport = null;
 uiState.preset = getProfileTemplate(state.meta?.profileTemplate).viewPreset;
 
 applyMaskMode(getInitialMaskMode());
-privateSessionInput.checked = storageMode === "session";
 updateStorageModeNotice();
 renderPlanningInputs();
 renderProfileTemplateState();
@@ -689,7 +687,7 @@ function clearStoredState() {
 }
 
 function resetInterfaceState() {
-  uiState.filter = "all";
+  uiState.filter = "asset";
   uiState.preset = getProfileTemplate(state.meta?.profileTemplate).viewPreset;
   uiState.search = "";
 
@@ -745,7 +743,7 @@ function renderProfileTemplateState() {
   const linkedPreset = viewPresets.find((preset) => preset.id === profile.viewPreset) || viewPresets[0];
   profileFocusLabel.textContent = `Profil aktif: ${profile.label}`;
   profileFocusTitle.textContent = profile.title;
-  profileFocusPreset.textContent = `Mode ${linkedPreset.label}`;
+  profileFocusPreset.textContent = `Fokus ${linkedPreset.label}`;
   profileFocusCopy.textContent = profile.description;
   profileFocusPoints.innerHTML = profile.focusPoints
     .map((point) => `<span class="profile-focus-point">${point}</span>`)
@@ -753,6 +751,12 @@ function renderProfileTemplateState() {
 }
 
 function updateStorageModeNotice() {
+  const isPrivate = storageMode === "session";
+  privateSessionButton?.setAttribute("aria-pressed", String(isPrivate));
+  if (privateSessionButton) {
+    privateSessionButton.textContent = isPrivate ? "Matikan mode privat" : "Mode privat";
+  }
+
   if (!storageModeStatus || !storageModeCopy) {
     return;
   }
@@ -1146,7 +1150,6 @@ function renderCategories() {
     `;
 
   updateToolbar(visibleCategories.length);
-  renderCategoryJumpList(visibleCategories);
   bindCategoryEvents();
 }
 
@@ -1235,12 +1238,9 @@ function bindCategoryEvents() {
 
 function attachGlobalEvents() {
   fillDemoButton.addEventListener("click", fillDemoData);
-  resetButton.addEventListener("click", resetAllData);
   searchInput.addEventListener("input", handleSearchInput);
-  expandVisibleButton?.addEventListener("click", expandVisibleCategories);
-  collapseVisibleButton?.addEventListener("click", collapseVisibleCategories);
   toggleSensitiveButton.addEventListener("click", toggleSensitiveMode);
-  privateSessionInput.addEventListener("change", handlePrivateSessionChange);
+  privateSessionButton.addEventListener("click", togglePrivateSession);
   snapshotDateInput?.addEventListener("change", handleSnapshotDateChange);
   monthlyExpenseInput?.addEventListener("input", handleMonthlyExpenseInput);
   monthlyExpenseInput?.addEventListener("blur", handleMonthlyExpenseBlur);
@@ -1270,12 +1270,14 @@ function attachGlobalEvents() {
   filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       uiState.filter = button.dataset.filter;
+      if (uiState.filter === "asset") {
+        openCategories.add("cash");
+      } else if (uiState.filter === "liability") {
+        openCategories.add("debt");
+      }
       renderCategories();
       updateUI();
     });
-  });
-  presetButtons.forEach((button) => {
-    button.addEventListener("click", () => applyViewPreset(button.dataset.preset));
   });
   profileTemplateButtons.forEach((button) => {
     button.addEventListener("click", () => applyProfileTemplate(button.dataset.profileTemplate));
@@ -1338,6 +1340,8 @@ function revealWorkspaceTarget(targetId) {
     return;
   }
 
+  element.closest("details")?.setAttribute("open", "");
+
   if (targetId === "hero") {
     window.setTimeout(() => {
       element.scrollIntoView?.({
@@ -1357,9 +1361,7 @@ function revealWorkspaceTarget(targetId) {
         ? "history"
         : targetId === "goal-net-worth"
           ? "planning"
-          : targetId === "data-tools"
-            ? "tools"
-            : "overview";
+          : "overview";
 
   applyWorkspaceSection(nextSection);
 
@@ -1377,46 +1379,6 @@ function handleSearchInput(event) {
   updateUI();
 }
 
-function renderCategoryJumpList(visibleCategories) {
-  if (!categoryJumpList) {
-    return;
-  }
-
-  if (!visibleCategories.length) {
-    categoryJumpList.innerHTML = `
-      <div class="category-jump-empty">
-        Tidak ada kategori aktif untuk dilompati. Ubah pencarian atau filter dulu.
-      </div>
-    `;
-    return;
-  }
-
-  categoryJumpList.innerHTML = visibleCategories
-    .map((category) => {
-      const totalRows = category.items.length + getCustomRows(category.id).length;
-      return `
-        <button
-          class="category-jump-button"
-          type="button"
-          data-action="jump-category"
-          data-category="${category.id}"
-          style="--jump-color:${category.accent}; --jump-soft:${category.accentSoft};"
-        >
-          <span class="category-jump-dot" aria-hidden="true"></span>
-          <span class="category-jump-copy">
-            <strong>${category.title}</strong>
-            <span>${category.type === "liability" ? "Utang" : "Aset"} | ${totalRows} baris</span>
-          </span>
-        </button>
-      `;
-    })
-    .join("");
-
-  categoryJumpList.querySelectorAll("[data-action='jump-category']").forEach((button) => {
-    button.addEventListener("click", () => jumpToCategory(button.dataset.category));
-  });
-}
-
 function getVisibleCategories() {
   return categories.filter((category) => matchesCategory(category));
 }
@@ -1428,7 +1390,7 @@ function getViewPreset(presetId = uiState.preset) {
 function applyProfileTemplate(profileId) {
   const profile = getProfileTemplate(profileId);
   state.meta.profileTemplate = profile.id;
-  uiState.filter = "all";
+  uiState.filter = "asset";
   uiState.search = "";
 
   if (searchInput) {
@@ -1445,42 +1407,15 @@ function applyViewPreset(presetId) {
 
   if (!uiState.search) {
     openCategories.clear();
+    if (uiState.filter === "asset") {
+      openCategories.add("cash");
+    } else if (uiState.filter === "liability") {
+      openCategories.add("debt");
+    }
   }
 
   renderCategories();
   updateUI();
-}
-
-function expandVisibleCategories() {
-  getVisibleCategories().forEach((category) => openCategories.add(category.id));
-  renderCategories();
-  updateUI();
-}
-
-function collapseVisibleCategories() {
-  if (uiState.search) {
-    return;
-  }
-
-  getVisibleCategories().forEach((category) => openCategories.delete(category.id));
-  renderCategories();
-  updateUI();
-}
-
-function jumpToCategory(categoryId) {
-  openCategories.add(categoryId);
-  renderCategories();
-  updateUI();
-
-  window.setTimeout(() => {
-    const target = document.querySelector
-      ? document.querySelector(`[data-category-id='${categoryId}']`)
-      : null;
-    target?.scrollIntoView?.({
-      behavior: "smooth",
-      block: "start"
-    });
-  }, 10);
 }
 
 function toggleSensitiveMode() {
@@ -1512,8 +1447,8 @@ function getInitialMaskMode() {
   }
 }
 
-function handlePrivateSessionChange(event) {
-  storageMode = event.target.checked ? "session" : "local";
+function togglePrivateSession() {
+  storageMode = storageMode === "session" ? "local" : "session";
   saveState();
   updateStorageModeNotice();
 }
@@ -2573,7 +2508,9 @@ function getCustomRows(categoryId) {
 
 function matchesCategory(category) {
   const preset = getViewPreset();
-  const matchesPreset = preset.id === "all" || preset.categoryIds.includes(category.id);
+  const matchesPreset = uiState.filter === "liability"
+    || preset.id === "all"
+    || preset.categoryIds.includes(category.id);
   if (!matchesPreset) {
     return false;
   }
@@ -2597,17 +2534,34 @@ function matchesCategory(category) {
 }
 
 function updateToolbar(visibleCount) {
-  filterButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.filter === uiState.filter);
-  });
-  presetButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.preset === uiState.preset);
-  });
-
-  const activePreset = getViewPreset();
-  if (presetCaption) {
-    presetCaption.textContent = activePreset.description;
+  if (debtStepButton) {
+    debtStepButton.disabled = uiState.filter !== "liability";
   }
+  if (resultsStepButton) {
+    resultsStepButton.disabled = uiState.filter !== "liability";
+  }
+
+  if (assetStageFooter) {
+    assetStageFooter.hidden = uiState.filter !== "asset";
+  }
+  if (debtStageFooter) {
+    debtStageFooter.hidden = uiState.filter !== "liability";
+  }
+
+  if (inputStepTitle) {
+    inputStepTitle.textContent = uiState.filter === "liability"
+      ? "Langkah 2 · Catat utang"
+      : uiState.filter === "asset"
+        ? "Langkah 1 · Isi aset"
+        : "Isi aset dan utang";
+  }
+
+  filterButtons.forEach((button) => {
+    const isActive = button.dataset.filter === uiState.filter;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+  const activePreset = getViewPreset();
 
   if (!uiState.search && uiState.filter === "all" && uiState.preset === "all") {
     resultsCaption.textContent = `Menampilkan semua kategori (${visibleCount}).`;
@@ -2615,7 +2569,7 @@ function updateToolbar(visibleCount) {
   }
 
   if (!uiState.search && uiState.filter === "all") {
-    resultsCaption.textContent = `Menampilkan ${visibleCount} kategori untuk mode ${activePreset.label.toLowerCase()}.`;
+    resultsCaption.textContent = `Menampilkan ${visibleCount} kategori sesuai fokus profil ${activePreset.label.toLowerCase()}.`;
     return;
   }
 
@@ -2625,11 +2579,11 @@ function updateToolbar(visibleCount) {
   }
 
   if (!uiState.search) {
-    resultsCaption.textContent = `Menampilkan ${visibleCount} kategori untuk mode ${activePreset.label.toLowerCase()} dan filter ${uiState.filter === "asset" ? "aset" : uiState.filter === "liability" ? "utang" : "semua"}.`;
+    resultsCaption.textContent = `Menampilkan ${visibleCount} kategori ${uiState.filter === "asset" ? "aset" : "utang"} sesuai fokus profil ${activePreset.label.toLowerCase()}.`;
     return;
   }
 
-  resultsCaption.textContent = `Ditemukan ${visibleCount} kategori untuk kata kunci "${uiState.search}" dalam mode ${activePreset.label.toLowerCase()}.`;
+  resultsCaption.textContent = `Ditemukan ${visibleCount} kategori untuk kata kunci "${uiState.search}" sesuai fokus profil ${activePreset.label.toLowerCase()}.`;
 }
 
 function ensureEntry(key) {
@@ -3375,21 +3329,6 @@ function fillDemoData() {
   state.meta.targetNetWorth = "1000000000";
   state.meta.projectionMonthlyAdd = "7500000";
   state.meta.projectionAnnualGrowth = "6";
-  saveState();
-  renderPlanningInputs();
-  renderProfileTemplateState();
-  renderCategories();
-  updateUI();
-}
-
-function resetAllData() {
-  const confirmed = window.confirm("Reset semua data net worth yang tersimpan di browser ini?");
-  if (!confirmed) {
-    return;
-  }
-
-  applyState(getEmptyState());
-  resetInterfaceState();
   saveState();
   renderPlanningInputs();
   renderProfileTemplateState();
